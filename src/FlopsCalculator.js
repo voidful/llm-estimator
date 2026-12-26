@@ -104,7 +104,9 @@ export function compare(params, machines) {
       throw new Error(`Setup ${i + 1} — ${error.message}`)
     }
   })
-  return {...work, results}
+  const comparison = {...work, results}
+  if (results.length === 2) comparison.costDifferenceUSD = results[1].cost - results[0].cost
+  return comparison
 }
 
 // Illustrative historical fit at fixed block size (Hoffmann et al., Eq. 10).

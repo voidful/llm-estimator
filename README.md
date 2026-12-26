@@ -25,6 +25,22 @@ time and uses the same GPU-hours. Change setup 2 to 25% throughput and it takes
 as long as setup 1 at twice the cost. Use measured throughput for your workload
 when possible. If you enter sustained TFLOP/s directly, set throughput used to 100%.
 
+## Edit a run from the terminal
+
+Generate an input template in a new file, then edit the fields in a text editor.
+No browser or packages are needed.
+
+```sh
+node estimate.js --example > my-run.json
+node estimate.js my-run.json
+node estimate.js --json my-run.json
+```
+
+For 100 million tokens, change `params.S` to `3052`. For the first machine
+set `efficiency` to `25` (percent) and `gpuHourlyCost` to `3` (USD per GPU-hour).
+Leave the other machine unchanged. The estimates are about USD 1.79 and
+USD 0.75. The JSON output includes the inputs and can be reused as a file.
+
 ## Compare your own run
 
 ```sh
@@ -50,7 +66,15 @@ the example. **Reset example** restores all values.
    as GPU count grows. Adjust each side independently.
 4. **Save comparison (.json)** downloads both inputs and unrounded results.
    Recalculate from the saved inputs with `node estimate.js training-estimate.json`.
+   Add `--json` before the file name for machine-readable results.
    No account or automatic storage is used.
+
+Expand the rounding note below the table to inspect eight decimal places.
+For example, USD 1.79320726 and 0.74716969 display as 1.79 and 0.75. Their
+difference is about 1.04603757, which rounds to 1.05. Subtracting the displayed
+totals instead gives 1.04. The export and `node estimate.js --json` include
+`costDifferenceUSD`, computed as the unrounded cost of setup 2 minus setup 1.
+A negative number means setup 2 costs less.
 
 ## What is counted
 

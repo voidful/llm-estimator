@@ -71,6 +71,13 @@ th { font-size: .86rem; font-weight: 550; }
 th:first-child { text-align: left; padding-left: 0; }
 tbody tr:last-child td { font-weight: 700; color: #99f4d5; font-size: 1.15rem; }
 .summary .difference { color: #a0f4dc; margin: 16px 0 8px; font-weight: 580; font-size: .96rem; }
+.price-details { margin: 10px 0; font-size: .86rem; color: #dfe8fd; }
+.price-details summary { cursor: pointer; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+.price-details summary:focus-visible { outline: 2px solid #a0f4dc; outline-offset: 3px; }
+.price-details dl { margin: 8px 0 4px; }
+.price-details dl div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.price-details dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+aside:has(.price-details[open]) { position: static; }
 .save { width: 100%; margin-top: 16px; border: 0; color: #182843; }
 .curve svg { display: block; width: 100%; max-height: 106px; margin: 12px 0 4px; }
 #loss { color: #333f9e; font-weight: 700; }

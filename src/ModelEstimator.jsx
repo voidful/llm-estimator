@@ -5,6 +5,20 @@ const count = n => n.toLocaleString('en-US')
 const fmt = n => (n && (n < .001 || n > 1e9)) ? n.toExponential(3) : n.toFixed(3)
 const money = n => n > 0 && n < .01 ? '< $0.01' : n.toLocaleString('en-US', {style: 'currency', currency: 'USD'})
 
+const precise = n => (n > 0 && n < 0.00000001) || n >= 1e12 ? n.toExponential(8) : n.toFixed(8)
+
+function CostDetails({results, delta}) {
+  return <details className="price-details">
+    <summary>Cost differences use both estimates before rounding.</summary>
+    <dl>
+      <div><dt>Setup 1</dt><dd>${precise(results[0].cost)}</dd></div>
+      <div><dt>Setup 2</dt><dd>${precise(results[1].cost)}</dd></div>
+      <div><dt>Difference</dt><dd>${precise(Math.abs(delta))}</dd></div>
+    </dl>
+    <p>Each total and the difference round separately to cents. The saved file keeps the original values.</p>
+  </details>
+}
+
 function Illustration({params}) {
   const {S_values, losses} = calculateLossData(params)
   const end = losses.at(-1)
@@ -52,9 +66,9 @@ export default function ModelEstimator({source, params, machines}) {
     return <aside className="problem" id="estimate"><h3>Check your inputs</h3><p role="alert">{error.message}</p></aside>
   }
   const {parameters, tokens, operations, results} = report
-  const delta = results[1].cost - results[0].cost
+  const delta = report.costDifferenceUSD
   const speed = results[0].hours / results[1].hours
-  const sameCost = Math.abs(delta) < 1e-10
+  const sameCost = Math.abs(delta) <= Number.EPSILON * Math.max(results[0].cost, results[1].cost)
   const compareCost = sameCost ? 'both setups have the same cost'
     : `setup 2 costs ${money(Math.abs(delta))} ${delta > 0 ? 'more' : 'less'}`
   return <aside id="estimate">
@@ -83,6 +97,7 @@ export default function ModelEstimator({source, params, machines}) {
       <p role="status" className="difference">
         Setup 2 runs at {fmt(speed)}× the throughput of setup 1 and {compareCost}.
       </p>
+      <CostDetails results={results} delta={delta} />
       <p>Wall hours × GPU count × hourly rate per GPU. Only compute time is included.</p>
       <button className="save" onClick={() => save(source, params, machines, report)}>Save comparison (.json)</button>
     </section>

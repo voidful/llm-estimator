@@ -1,4 +1,9 @@
 import test from 'node:test'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {
   calculateFlops, calculateLossData, compare, device, mapConfigToParams, models, run, workload,
@@ -57,4 +62,35 @@ test('rejects missing, malformed, out-of-range and unsupported inputs', () => {
   assert.throws(() => workload({...example, S: 1e15}))
   assert.throws(() => mapConfigToParams({model_type: 'mixtral'}))
   assert.throws(() => mapConfigToParams({model_type: 'gpt2', n_embd: 768}))
+})
+
+test('compares the original costs before rounding each display amount', () => {
+  const settings = [{...device, efficiency: 25, gpuHourlyCost: 3}, {...device, numGpus: 2}]
+  const params = {...example, S: 3052}
+  const {results: [a, b], costDifferenceUSD: delta} = compare(params, settings)
+  assert.equal(a.cost.toFixed(2), '1.79')
+  assert.equal(b.cost.toFixed(2), '0.75')
+  assert.equal(delta.toFixed(2), '-1.05')
+  assert.equal(delta, b.cost - a.cost)
+  assert.equal(compare(params, settings.reverse()).costDifferenceUSD, -delta)
+  assert.equal(compare(params, [device, device]).costDifferenceUSD, 0)
+  assert.equal(compare(params, [device]).costDifferenceUSD, undefined)
+})
+
+test('terminal example is editable and JSON estimates can be reused', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'estimator-'))
+  t.after(() => rmSync(dir, {recursive: true, force: true}))
+  const cli = fileURLToPath(new URL('../estimate.js', import.meta.url))
+  const read = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {cwd: dir}))
+  const inputs = read('--example')
+  const file = join(dir, 'my run.json')
+  inputs.params.S = 3052
+  inputs.machines[0].efficiency = 25
+  inputs.machines[0].gpuHourlyCost = 3
+  writeFileSync(file, JSON.stringify(inputs))
+  const result = read('--json', file)
+  assert.equal(result.tokens, 100007936)
+  assert.equal(result.costDifferenceUSD.toFixed(8), '-1.04603757')
+  writeFileSync(file, JSON.stringify(result))
+  assert.deepEqual(read('--json', file), result)
 })
