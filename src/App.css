@@ -39,7 +39,9 @@ button:disabled { cursor: progress; color: #637290; }
 .layout, .inputs, .fields, .machines, aside, .work { display: grid; gap: 18px; }
 .layout { grid-template-columns: minmax(0,1.24fr) minmax(0,1fr); align-items: start; margin-top: 24px; }
 .inputs, aside { min-width: 0; grid-template-columns: minmax(0,1fr); }
-aside { position: sticky; top: 16px; }
+aside:not(.problem) { align-self: stretch; display: block; }
+aside.problem, section.summary { position: sticky; top: 16px; }
+label { scroll-margin-block: 12px; }
 section, .problem { background: white; padding: 24px; border: 1px solid #dbe1ec; border-radius: 16px; }
 .presets { flex-wrap: wrap; margin: 16px 0; }
 .fields { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 15px; }
@@ -56,6 +58,10 @@ form { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e0e5ef; }
 .machines { gap: 12px; margin: 16px 0; }
 fieldset { display: grid; gap: 12px; padding: 12px; min-width: 0; margin: 0; border: 1px solid #dbe1ec; border-radius: 12px; }
 legend { font-weight: 680; padding: 0 6px; }
+input[aria-invalid=true] { border-color: #ad361c; background: #fff7f4; }
+.field-error { color: #92280e; font-size: .84rem; margin-top: 4px; }
+.hardware-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hardware-actions a { padding: 10px 0; }
 section.summary { color: white; background: #192842; border-color: transparent; }
 .summary p, .work span, .total span, .summary th { color: #c2cfe7; }
 .source { overflow-wrap: anywhere; }
@@ -82,14 +88,18 @@ aside:has(.price-details[open]) { position: static; }
 .curve svg { display: block; width: 100%; max-height: 106px; margin: 12px 0 4px; }
 #loss { color: #333f9e; font-weight: 700; }
 footer { padding: 22px 0 42px; max-width: 88ch; }
+@media (min-width: 921px) {
+  .loss-panel { grid-area: 2 / 2; margin-bottom: 24px; }
+  footer { grid-area: 2 / 1; padding-top: 8px; }
+}
 @media (max-width: 920px) {
   main { max-width: 730px; padding: 0 18px; }
   nav { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
   nav a { padding: 10px 0; }
   .layout { grid-template-columns: minmax(0,1fr); margin-top: 12px; }
-  aside { position: static; }
+  aside.problem, section.summary { position: static; }
 }
-@media (max-height: 800px) { aside { position: static; } }
+@media (max-height: 599px) { aside.problem, section.summary { position: static; } }
 @media (max-width: 560px) {
   main { padding: 0 12px; }
   section, .problem { padding: 16px; }

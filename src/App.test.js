@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {
-  calculateFlops, calculateLossData, compare, device, mapConfigToParams, models, run, workload,
+  calculateFlops, calculateLossData, compare, device, formatEstimate, mapConfigToParams, models, run, workload,
 } from './FlopsCalculator.js'
 
 const example = {...models['openai-community/gpt2'], ...run}
@@ -93,4 +93,11 @@ test('terminal example is editable and JSON estimates can be reused', t => {
   assert.equal(result.costDifferenceUSD.toFixed(8), '-1.04603757')
   writeFileSync(file, JSON.stringify(result))
   assert.deepEqual(read('--json', file), result)
+})
+
+test('displayed durations preserve throughput ratios even for short runs', () => {
+  for (const hours of [0.0029848, 0.000029848, 0.001, 0.0001, 1.234, 10.902, 1.2e10]) {
+    assert.ok(Math.abs(formatEstimate(hours) / formatEstimate(hours / 2) - 2) < .002)
+  }
+  assert.equal(formatEstimate(0), '0.000')
 })

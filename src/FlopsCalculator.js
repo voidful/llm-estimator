@@ -13,7 +13,7 @@ export const descriptions = {
   efficiency: 'Throughput used (%)', gpuHourlyCost: 'USD per GPU-hour',
 }
 
-function number(key, value) {
+export function number(key, value) {
   const n = Number(value)
   const label = descriptions[key]
   if (!['number', 'string'].includes(typeof value) || !String(value).trim() ||
@@ -119,4 +119,11 @@ export function calculateLossData(params) {
   const losses = S_values.map(step =>
     1.69 + 406.4 / parameters ** 0.34 + 410.7 / (tokens / steps * step) ** 0.28)
   return {S_values, losses}
+}
+
+// Preserve significant digits for short runs and small throughput ratios.
+export function formatEstimate(n) {
+  if (n && (n < .0001 || n > 1e9)) return n.toExponential(3)
+  if (n && n < 1) return n.toPrecision(4)
+  return n.toFixed(3)
 }

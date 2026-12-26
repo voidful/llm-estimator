@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react'
-import {descriptions, device, mapConfigToParams, models, run} from './FlopsCalculator.js'
+import {descriptions, device, mapConfigToParams, models, number, run} from './FlopsCalculator.js'
 import ModelEstimator from './ModelEstimator.jsx'
 
 const first = Object.keys(models)[0]
@@ -7,11 +7,27 @@ const initialMachines = [device, {...device, numGpus: 2}]
 
 function Field({name, value, change, prefix = ''}) {
   const decimal = ['efficiency', 'tflopsPerGpu', 'gpuHourlyCost'].includes(name)
-  return <label>{descriptions[name]}
-    <input name={prefix + name} type="number" value={value}
+  const id = prefix + name
+  let problem
+  try {
+    number(name, value)
+  } catch (error) {
+    problem = error.message
+  }
+  const field = useRef(null)
+  useEffect(() => {
+    if (problem && field.current?.contains(document.activeElement)) {
+      field.current.scrollIntoView({block: 'nearest'})
+    }
+  }, [problem])
+  return <label ref={field} htmlFor={id}><span>{descriptions[name]}</span>
+    <input id={id} name={id} type="number" value={value}
+      aria-invalid={problem ? 'true' : undefined}
+      aria-describedby={problem ? id + '-error' : undefined}
       step={decimal ? 'any' : '1'} min={decimal ? 0 : 1} max={name === 'efficiency' ? 100 : undefined}
       inputMode={decimal ? 'decimal' : 'numeric'} required
       onChange={event => change(name, event.target.value)} />
+    {problem && <span className="field-error" id={id + '-error'}>{problem}</span>}
   </label>
 }
 
@@ -133,20 +149,23 @@ export default function App() {
                     i === index ? {...m, [name]: value} : m))} />)}
             </fieldset>)}
           </div>
-          <button onClick={() => setMachines([machines[0], {...machines[0]}])}>Copy setup 1 to 2</button>
+          <div className="hardware-actions">
+            <button onClick={() => setMachines([machines[0], {...machines[0]}])}>Copy setup 1 to 2</button>
+            <a href="#estimate">Review estimate</a>
+          </div>
         </section>
       </div>
       <ModelEstimator source={source} params={{...model, ...training}} machines={machines} />
+      <footer>
+        <h3>Where the numbers come from</h3>
+        <p>Training work follows <a href="https://arxiv.org/pdf/2001.08361#page=7">Kaplan et al., Table 1</a>,
+          retaining the attention context term. We count block weights, omitting embeddings, biases,
+          normalization and the vocabulary projection. Loss uses the historical
+          {' '}<a href="https://arxiv.org/pdf/2203.15556#page=25">Chinchilla fit, equation 10</a> with
+          these weights as a proxy. Real data quality, architecture and optimization affect loss.</p>
+        <p>Check memory capacity separately. Time excludes evaluation, checkpointing and downtime.
+          Costs exclude storage, taxes and billing increments. <a href="https://github.com/voidful/llm-estimator#readme">See formulas and an offline example</a>.</p>
+      </footer>
     </div>
-    <footer>
-      <h3>Where the numbers come from</h3>
-      <p>Training work follows <a href="https://arxiv.org/pdf/2001.08361#page=7">Kaplan et al., Table 1</a>,
-        retaining the attention context term. We count block weights, omitting embeddings, biases,
-        normalization and the vocabulary projection. Loss uses the historical
-        {' '}<a href="https://arxiv.org/pdf/2203.15556#page=25">Chinchilla fit, equation 10</a> with
-        these weights as a proxy. Real data quality, architecture and optimization affect loss.</p>
-      <p>Check memory capacity separately. Time excludes evaluation, checkpointing and downtime.
-        Costs exclude storage, taxes and billing increments. <a href="https://github.com/voidful/llm-estimator#readme">See formulas and an offline example</a>.</p>
-    </footer>
   </main>
 }

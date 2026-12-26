@@ -1,8 +1,7 @@
 import React from 'react'
-import {calculateLossData, compare} from './FlopsCalculator.js'
+import {calculateLossData, compare, formatEstimate as fmt} from './FlopsCalculator.js'
 
 const count = n => n.toLocaleString('en-US')
-const fmt = n => (n && (n < .001 || n > 1e9)) ? n.toExponential(3) : n.toFixed(3)
 const money = n => n > 0 && n < .01 ? '< $0.01' : n.toLocaleString('en-US', {style: 'currency', currency: 'USD'})
 
 const precise = n => (n > 0 && n < 0.00000001) || n >= 1e12 ? n.toExponential(8) : n.toFixed(8)
@@ -71,36 +70,38 @@ export default function ModelEstimator({source, params, machines}) {
   const sameCost = Math.abs(delta) <= Number.EPSILON * Math.max(results[0].cost, results[1].cost)
   const compareCost = sameCost ? 'both setups have the same cost'
     : `setup 2 costs ${money(Math.abs(delta))} ${delta > 0 ? 'more' : 'less'}`
-  return <aside id="estimate">
-    <section className="summary">
-      <h3>Run estimate</h3>
-      <p className="source">{source}</p>
-      <div className="work">
-        <div><span>Tokens processed</span><strong id="tokens" data-value={tokens}>{count(tokens)}</strong></div>
-        <div><span>Block parameters</span><strong id="parameters" data-value={parameters}>{count(parameters)}</strong></div>
-      </div>
-      <div className="pair total"><span>Training work</span>
-        <strong id="compute" data-value={operations}>{operations.toExponential(4)} FLOP</strong></div>
-      <table>
-        <caption>Estimated usage and spend</caption>
-        <thead><tr><th scope="col">Metric</th><th scope="col">Setup 1</th><th scope="col">Setup 2</th></tr></thead>
-        <tbody>
-          {[['hours','Wall hours',fmt],['gpuHours','GPU-hours',fmt],['cost','Cost (USD)',money]].map(([key, name, format]) =>
-            <tr key={key}>
-              <th scope="row">{name}</th>
-              {results.map((result, i) => <td key={i} id={(i ? 'b-' : 'a-') + key} data-value={result[key]}>
-                {format(result[key])}
-              </td>)}
-            </tr>)}
-        </tbody>
-      </table>
-      <p role="status" className="difference">
-        Setup 2 runs at {fmt(speed)}× the throughput of setup 1 and {compareCost}.
-      </p>
-      <CostDetails results={results} delta={delta} />
-      <p>Wall hours × GPU count × hourly rate per GPU. Only compute time is included.</p>
-      <button className="save" onClick={() => save(source, params, machines, report)}>Save comparison (.json)</button>
-    </section>
-    <section><Illustration params={params} /></section>
-  </aside>
+  return <>
+    <aside id="estimate">
+      <section className="summary">
+        <h3>Run estimate</h3>
+        <p className="source">{source}</p>
+        <div className="work">
+          <div><span>Tokens processed</span><strong id="tokens" data-value={tokens}>{count(tokens)}</strong></div>
+          <div><span>Block parameters</span><strong id="parameters" data-value={parameters}>{count(parameters)}</strong></div>
+        </div>
+        <div className="pair total"><span>Training work</span>
+          <strong id="compute" data-value={operations}>{operations.toExponential(4)} FLOP</strong></div>
+        <table>
+          <caption>Estimated usage and spend</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">Setup 1</th><th scope="col">Setup 2</th></tr></thead>
+          <tbody>
+            {[['hours','Wall hours',fmt],['gpuHours','GPU-hours',fmt],['cost','Cost (USD)',money]].map(([key, name, format]) =>
+              <tr key={key}>
+                <th scope="row">{name}</th>
+                {results.map((result, i) => <td key={i} id={(i ? 'b-' : 'a-') + key} data-value={result[key]}>
+                  {format(result[key])}
+                </td>)}
+              </tr>)}
+          </tbody>
+        </table>
+        <p role="status" className="difference">
+          Setup 2 runs at {fmt(speed)}× the throughput of setup 1 and {compareCost}.
+        </p>
+        <CostDetails results={results} delta={delta} />
+        <p>Wall hours × GPU count × hourly rate per GPU. Only compute time is included.</p>
+        <button className="save" onClick={() => save(source, params, machines, report)}>Save comparison (.json)</button>
+      </section>
+    </aside>
+    <section className="loss-panel"><Illustration params={params} /></section>
+  </>
 }
