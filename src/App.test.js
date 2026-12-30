@@ -101,3 +101,30 @@ test('displayed durations preserve throughput ratios even for short runs', () =>
   }
   assert.equal(formatEstimate(0), '0.000')
 })
+
+test('calculator accepts decimal strings without coercing non-decimal notation', () => {
+  const [r] = compare(example, [{...device, numGpus: ' 2e0 ', efficiency: '5e1', gpuHourlyCost: '.25'}]).results
+  near(r.cost, 0.979252543488 * 0.25)
+  for (const value of ['0x10', '0o10', '0b10', '1,000', '10 GPUs']) {
+    assert.throws(() => compare(example, [device, {...device, numGpus: value}]), /Setup 2 .*GPU count.*decimal/)
+  }
+})
+
+test('CLI reads BOM files and pipes, and names the setup missing utilization', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'estimator-'))
+  t.after(() => rmSync(dir, {recursive: true, force: true}))
+  const cli = fileURLToPath(new URL('../estimate.js', import.meta.url))
+  const args = [cli, '--json', '-']
+  const run = input => execFileSync(process.execPath, args, {input, encoding: 'utf8', stdio: 'pipe'})
+  const file = join(dir, '試 算.json')
+  const template = execFileSync(process.execPath, [cli, '--example'], {encoding: 'utf8'})
+  writeFileSync(file, '\uFEFF' + template)
+  const result = execFileSync(process.execPath, [cli, '--json', file], {encoding: 'utf8'})
+  assert.equal(run('\uFEFF' + template), result)
+  assert.equal(run(result), result)
+  const invalid = JSON.parse(template)
+  delete invalid.machines[1].efficiency
+  assert.throws(() => run(JSON.stringify(invalid)), err =>
+    err.status === 1 && !err.stdout && /Setup 2 .*efficiency/.test(err.stderr))
+  assert.throws(() => run('null'), /Provide params and two machines/)
+})

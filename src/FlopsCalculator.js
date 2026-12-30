@@ -14,8 +14,12 @@ export const descriptions = {
 }
 
 export function number(key, value) {
-  const n = Number(value)
   const label = descriptions[key]
+  // Number() also accepts binary, octal and hexadecimal strings from JSON.
+  if (typeof value === 'string' && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())) {
+    throw new Error(`${label} needs a decimal number without units.`)
+  }
+  const n = Number(value)
   if (!['number', 'string'].includes(typeof value) || !String(value).trim() ||
       !Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER) {
     throw new Error(`${label} needs a valid non-negative number.`)

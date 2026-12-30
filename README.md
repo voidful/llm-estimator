@@ -4,6 +4,8 @@ Compare two GPU setups for one dense decoder training run. The calculator report
 elapsed time, billed GPU-hours and compute cost. All example prices and throughputs
 are **illustrative inputs**, independent of any provider or date.
 
+[Dependencies](package.json) · [Web page source](index.html) · [Source](src)
+
 ## Try it offline
 
 With Node 22.12+ and a checkout, run `node estimate.js`. No packages, API or model
@@ -39,7 +41,9 @@ node estimate.js --json my-run.json
 For 100 million tokens, change `params.S` to `3052`. For the first machine
 set `efficiency` to `25` (percent) and `gpuHourlyCost` to `3` (USD per GPU-hour).
 Leave the other machine unchanged. The estimates are about USD 1.79 and
-USD 0.75. The JSON output includes the inputs and can be reused as a file.
+USD 0.75. Setup 1 refers to the first entry in `machines` and Setup 2 to the second.
+Share the JSON output with your comparison so a teammate can check the hardware
+and rerun the estimate. It contains both the inputs and the results.
 
 ## Compare your own run
 
